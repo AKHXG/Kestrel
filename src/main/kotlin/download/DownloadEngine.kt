@@ -16,7 +16,7 @@ fun backoffMs(retry: Int): Long {
 }
 
 class DownloadEngine(val maxConcurrent: Int) {
-    private val tasks: MutebleList<DownloadTask> = MutebleList()
+    private val tasks: MutableList<DownloadTask> = MutableList()
     private var nextId: Int = 1
 
     fun submit(url: String, targetPath: String, threads: Int): DownloadTask {
@@ -91,7 +91,7 @@ class DownloadEngine(val maxConcurrent: Int) {
         while (i < tasks.size) {
             val t = tasks[i]
             if (t.state == STATE_PENDING) {
-                if (t.priority > bestPri) {
+                if (best < 0 || t.priority > bestPri) {
                     bestPri = t.priority
                     best = t.id
                 }
@@ -101,5 +101,14 @@ class DownloadEngine(val maxConcurrent: Int) {
         return best
     }
 
-    fun all(): MutebleList<DownloadTask> = tasks
+    // 返回副本，避免 UI 层改到内部任务表
+    fun all(): MutableList<DownloadTask> {
+        val out = MutableList<DownloadTask>()
+        var i = 0
+        while (i < tasks.size) {
+            out.add(tasks[i])
+            i = i + 1
+        }
+        return out
+    }
 }

@@ -1,0 +1,22 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出
+        uses: actions/checkout@v4
+      - name: 装 JVM
+        uses: actions/setup-jvm@v4
+        with:
+          jvm-version: '21'
+          distribution: 'temurin'
+      - name: 构建
+        run: gradle build --no-daemon
+      - name: 自检
+        run: gradle run --no-daemon

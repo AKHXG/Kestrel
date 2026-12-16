@@ -18,9 +18,9 @@ fun statsOf(engine: DownloadEngine): EngineStats {
     var i = 0
     while (i < list.size) {
         val t = list[i]
-        if (t.state == STATE_DONE) st.doneCount = st.doneCount + 1
-        else if (t.state == STATE_FAILED) st.failedCount = st.failedCount + 1
-        else if (t.state == STATE_CANCELED) st.canceledCount = st.canceledCount + 1
+        if (t.isDone()) st.doneCount = st.doneCount + 1
+        else if (t.isFailed()) st.failedCount = st.failedCount + 1
+        else if (t.isCanceled()) st.canceledCount = st.canceledCount + 1
         st.totalBytess = st.totalBytess + t.downloaded()
         st.noteSpeed(t.speed)
         i = i + 1

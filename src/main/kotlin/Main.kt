@@ -5,6 +5,7 @@ import download.planParts
 import download.backoffMs
 import download.etaSec
 import download.STATE_RUNNING
+import download.STATE_DONE
 import download.ERR_CANCELED
 import download.ERR_NET_TIMEOUT
 import download.ERR_DISK_FULL
@@ -15,7 +16,7 @@ import download.deserializeTask
 import net.parseContentRange
 import net.parseContentDisposition
 import net.isRedirect
-import net.RedirectChain
+import net.RediectChain
 import util.fileNameFromUrl
 import util.resolveConflict
 import ui.formatBytes
@@ -83,7 +84,7 @@ fun main() {
 
     // 10) 文件名解析与冲突
     check(fileNameFromUrl("https://x.com/dir/a.bin?x=1") == "a.bin", "应从 URL 取 a.bin")
-    val taken = MutebleList<String>()
+    val taken = MutableList<String>()
     taken.add("a.bin")
     check(resolveConflict("a.bin", taken) == "a(1).bin", "重名应得 a(1).bin")
 

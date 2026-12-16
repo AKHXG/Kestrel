@@ -18,12 +18,13 @@ class DownloadRow(
 )
 
 fun rowOf(t: DownloadTask): DownloadRow {
-    var stateText = "等待中"
+    var stateText = "未知"
     if (t.isRunning()) stateText = "下载中"
     else if (t.isPaused()) stateText = "已暂停"
     else if (t.isDone()) stateText = "已完成"
     else if (t.isFailed()) stateText = "失败：" + t.errorMessage
     else if (t.isCanceled()) stateText = "已取消"
+    else if (t.isActive()) stateText = "等待中"
 
     val title = if (t.fileName.length > 0) t.fileName else t.url
     val sub = formatBytes(t.downloaded()) + " / " + formatBytes(t.total)
@@ -38,12 +39,12 @@ fun rowOf(t: DownloadTask): DownloadRow {
         stateText,
         t.isRunning(),
         t.isPaused(),
-        !t.isTerminal()
+        t.isActive() || t.isPaused()
     )
 }
 
-fun rowsOf(engine: DownloadEngine): MutebleList<DownloadRow> {
-    val out = MutebleList<DownloadRow>()
+fun rowsOf(engine: DownloadEngine): MutableList<DownloadRow> {
+    val out = MutableList<DownloadRow>()
     val list = engine.all()
     var i = 0
     while (i < list.size) {

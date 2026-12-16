@@ -25,26 +25,33 @@ fun parseLong(text: String): Long {
 fun parseContentRange(value: String): Long {
     val slash = value.indexOf('/')
     if (slash < 0) return -1L
-    val tail = value.substing(slash + 1).trim()
+    val tail = value.substring(slash + 1).trim()
     if (tail.length == 0) return -1L
     if (tail == "*") return -1L
     return parseLong(tail)
 }
 
 // attachment; filename="a b.txt" -> a b.txt
+// attachment; filename*=UTF-8''a.txt -> a.txt
 fun parseContentDisposition(value: String): String {
-    val key = "filename="
-    val at = value.indexOf(key)
-    if (at < 0) return ""
-    var rest = value.substing(at + key.length).trim()
+    var key = "filename="
+    var at = value.indexOf(key)
+    if (at < 0) {
+        key = "filename*="
+        at = value.indexOf(key)
+        if (at < 0) return ""
+    }
+    var rest = value.substring(at + key.length).trim()
     if (rest.length > 0 && rest[0] == '"') {
-        rest = rest.substing(1)
+        rest = rest.substring(1)
         val q = rest.indexOf('"')
-        if (q >= 0) rest = rest.substing(0, q)
+        if (q >= 0) rest = rest.substring(0, q)
     } else {
         val semi = rest.indexOf(';')
-        if (semi >= 0) rest = rest.substing(0, semi)
+        if (semi >= 0) rest = rest.substring(0, semi)
     }
+    val q2 = rest.indexOf("''")
+    if (q2 >= 0) rest = rest.substring(q2 + 2)
     return rest.trim()
 }
 

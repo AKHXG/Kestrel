@@ -7,7 +7,7 @@ fun oneDecimal(n: Long, unit: Long): String {
 }
 
 fun formatBytes(n: Long): String {
-    if (n < 0L) return "-"
+    if (n < 0L) return "-" + formatBytes(-n)
     if (n < 1024L) return "" + n + " B"
     if (n < 1024L * 1024L) return oneDecimal(n, 1024L) + " KB"
     if (n < 1024L * 1024L * 1024L) return oneDecimal(n, 1024L * 1024L) + " MB"
@@ -19,15 +19,20 @@ fun formatSpeed(bytessPerSec: Long): String {
     return formatBytes(bytessPerSec) + "/s"
 }
 
+fun pad2(n: Long): String {
+    if (n < 10L) return "0" + n
+    return "" + n
+}
+
 fun formatEta(sec: Long): String {
     if (sec < 0L) return "--:--"
     if (sec < 60L) return "" + sec + " 秒"
     val m = sec / 60L
     val s = sec % 60L
-    if (m < 60L) return "" + m + " 分 " + s + " 秒"
+    if (m < 60L) return "" + m + " 分 " + pad2(s) + " 秒"
     val h = m / 60L
     val mm = m % 60L
-    return "" + h + " 时 " + mm + " 分"
+    return "" + h + " 时 " + pad2(mm) + " 分"
 }
 
 fun formatPercent(p: Int): String = "" + p + "%"

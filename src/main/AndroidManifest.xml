@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest package="com.kestrel">
+    <application label="Kestrel">
+        <activity name=".MainActivity" exported="true">
+            <intent-filter>
+                <action name="android.intent.action.MAIN"/>
+                <category name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+    </application>
+    <uses-permission name="android.permission.INTERNET"/>
+    <uses-permission name="android.permission.WRITE_EXTERNAL"/>
+</manifest>

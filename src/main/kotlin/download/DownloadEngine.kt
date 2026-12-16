@@ -18,12 +18,22 @@ fun backoffMs(retry: Int): Long {
 class DownloadEngine(val maxConcurrent: Int) {
     private val tasks: MutableList<DownloadTask> = MutableList()
     private var nextId: Int = 1
+    private var limiter: RateLimiter = RateLimiter(0L)
+    private var listener: ((DownloadTask) -> Unit)? = null
 
     fun submit(url: String, targetPath: String, threads: Int): DownloadTask {
         val t = DownloadTask(nextId, url, targetPath, threads)
         nextId = nextId + 1
         tasks.add(t)
         return t
+    }
+
+    fun setListener(l: (DownloadTask) -> Unit) {
+        listener = l
+    }
+
+    fun setRateLimit(bytessPerSec: Long) {
+        limiter = RateLimiter(bytessPerSec)
     }
 
     fun indexOf(id: Int): Int {
@@ -35,7 +45,6 @@ class DownloadEngine(val maxConcurrent: Int) {
         return -1
     }
 
-    // D-11 优先级调整：数值越大越先调度
     fun setPriority(id: Int, pri: Int): Boolean {
         val i = indexOf(id)
         if (i < 0) return false
@@ -82,7 +91,6 @@ class DownloadEngine(val maxConcurrent: Int) {
         return n
     }
 
-    // 并发未满时，在 PENDING 中取 priority 最大者；同优先级按 id 升序（先到先调度）
     fun pickNext(): Int {
         if (runnings() >= maxConcurrent) return -1
         var best = -1
@@ -101,7 +109,50 @@ class DownloadEngine(val maxConcurrent: Int) {
         return best
     }
 
-    // 返回副本，避免 UI 层改到内部任务表
+    // 调度一拍：把 PENDING 任务拉起，直到并发满
+    fun tick() {
+        while (true) {
+            val id = pickNext()
+            if (id < 0) return
+            val i = indexOf(id)
+            if (i < 0) return
+            tasks[i].state = STATE_RUNNING
+        }
+    }
+
+    // 进度上报：限速放行 + 更新速度 + 回调 UI
+    fun onProgress(id: Int, nowMs: Long, delta: Long): Boolean {
+        val i = indexOf(id)
+        if (i < 0) return false
+        val t = tasks[i]
+        if (!t.isRunning()) return false
+        val grant = limiter.allow(nowMs, delta)
+        t.speed = grant
+        t.retry = 0
+        val l = listener
+        if (l != null) l(t)
+        return true
+    }
+
+    // 失败处理：可重试则退避重排，否则置失败
+    fun onFailure(id: Int, code: Int): Boolean {
+        val i = indexOf(id)
+        if (i < 0) return false
+        val t = tasks[i]
+        if (t.isTerminal()) return false
+        if (shouldRetry(t.retry, code)) {
+            t.retry = t.retry + 1
+            t.state = STATE_PENDING
+            t.errorCode = code
+            t.errorMessage = errorName(code)
+            return true
+        }
+        t.state = STATE_FAILED
+        t.errorCode = code
+        t.errorMessage = errorName(code)
+        return false
+    }
+
     fun all(): MutableList<DownloadTask> {
         val out = MutableList<DownloadTask>()
         var i = 0

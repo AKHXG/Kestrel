@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-native:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出
+        uses: actions/checkout@v4
+      - name: 装构建工具
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build
+      - name: 构建 C 库
+        run: |
+          cmake -B build -DCMAKE_BUILD_TYPE=Release -G Ninja
+          cmake --build build
+      - name: 上传 C 库
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-lib
+          path: build/libkestrel.so
+
+  build-kotlin:
+    needs: build-native
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出
+        uses: actions/checkout@v4
+      - name: 装 JVM
+        uses: actions/setup-jvm@v4
+        with:
+          jvm-version: '21'
+          distribution: 'temurin'
+      - name: 下载 C 库
+        uses: actions/download-artifact@v4
+        with:
+          name: native-lib
+          path: src/main/resources/native/linux-x64/
+      - name: 构建
+        run: gradle build --no-daemon
+      - name: 自检
+        run: gradle run --no-daemon
+      - name: 上传 jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: kotlin-jar
+          path: build/libs/*.jar
+
+  package-apk:
+    needs: build-kotlin
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出
+        uses: actions/checkout@v4
+      - name: 装 JVM
+        uses: actions/setup-jvm@v4
+        with:
+          jvm-version: '21'
+          distribution: 'temurin'
+      - name: 装 Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          api-level: '34'
+          build-tools: '34.0.0'
+      - name: 下载 C 库
+        uses: actions/download-artifact@v4
+        with:
+          name: native-lib
+          path: src/main/resources/native/linux-x64/
+      - name: 打 APK
+        run: gradle assembleRelease --no-daemon
+      - name: 上传 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: kestrel-apk
+          path: build/outputs/apk/release/*.apk
